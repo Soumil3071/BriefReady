@@ -45,7 +45,7 @@ export function parsePicks(raw: string, fields: FieldKey[], count: number): Pick
 }
 
 export const aiRequest = z.object({
-  phrases: z.array(z.string().min(1).max(1000)).min(1).max(120),
+  phrases: z.array(z.string().min(1).max(8000)).min(1).max(1000),
   fields: z.array(z.enum(FIELD_KEYS)).min(1).max(FIELD_KEYS.length),
   consent: z.literal(true),
 }).strict();

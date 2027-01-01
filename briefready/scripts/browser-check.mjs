@@ -104,6 +104,24 @@ await step("pasted HTML stays plain text", async () => {
   assert.equal(await page.evaluate(() => window.hacked), undefined); await startOver();
 });
 
+await step("bad input is explained, never cut off", async () => {
+  await write("   \n "); assert.equal(await page.getByRole("button", { name: "Read the message" }).isEnabled(), false);
+  await write("I need a website. " + "We like good food. ".repeat(500)); await page.getByText(/characters too long/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Read the message" }).isEnabled(), false);
+  for (const text of ["asdf qwer ;;;", "🎉🎉🔥", "मुझे एक वेबसाइट चाहिए"]) {
+    await write(text); await page.getByRole("button", { name: "Read the message" }).click();
+    await page.getByText("We found no project details").waitFor(); await startOver();
+  }
+});
+await step("a repeated reply changes nothing", async () => {
+  await write("Build a modern website quickly."); await page.getByRole("button", { name: "Read the message" }).click(); await tab(/questions/);
+  for (const expected of [/^Updated: deadline/, /already added this reply/]) {
+    await page.getByLabel("Did the client reply?").fill("1. 20 March"); await page.getByRole("button", { name: "Update the decisions" }).click();
+    await page.getByText(expected).waitFor();
+  }
+  await startOver();
+});
+
 ready = true;
 const MESSAGE = "I need a website with a contact form. Folks ought to pick a time slot. Regulars collect stamps. Budget is $500.";
 await step("reading without AI sends nothing", async () => {

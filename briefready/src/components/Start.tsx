@@ -11,23 +11,26 @@ const DEMO = readRequest("Build a modern website quickly.");
 export default function Start({ onRead }: { onRead: (text: string, useAi: boolean) => void }) {
   const [text, setText] = useState("");
   const [ai, setAi] = useState(false);
+  const over = text.length - MAX;
+  const ready = text.trim() !== "" && over <= 0;
   useEffect(() => { fetch("/api/ai").then((r) => r.json()).then((d) => setAi(d.available === true)).catch(() => {}); }, []);
   return (
     <main className="mx-auto grid max-w-[1120px] items-center gap-x-16 gap-y-12 px-5 py-12 lg:min-h-[calc(100dvh-64px)] lg:grid-cols-[1fr_400px]">
-      <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) onRead(text, ai); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (ready) onRead(text, ai); }}>
         <h1 className="text-balance text-[40px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[48px]">See what your client left out</h1>
         <p className="mt-4 max-w-[52ch] text-[17px] leading-[26px] text-soft">Paste a project request. You get a draft brief, a checklist and the questions to ask, without a single guess.</p>
         <label htmlFor="request" className="mt-8 mb-2 block font-medium">The client’s message</label>
-        <textarea id="request" required maxLength={MAX} rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a chat or an email here"
+        <textarea id="request" required rows={8} aria-invalid={over > 0} aria-describedby="length" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a chat or an email here"
           className="field font-client resize-y p-4 text-[18px] leading-[28px]" />
+        <p id="length" role="status" className="mt-2 text-[14px] leading-5 font-medium text-missing empty:hidden">{over > 0 ? `This message is ${over.toLocaleString("en")} characters too long. Shorten it to ${MAX.toLocaleString("en")} so nothing gets cut off.` : ""}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button className="btn btn-main h-11 px-5 text-[15px]" disabled={!text.trim()}>{ai ? "Read with AI" : "Read the message"}</button>
-          {ai && <button type="button" className="btn h-11 px-4 text-[15px]" disabled={!text.trim()} onClick={() => onRead(text, false)}>Read without AI</button>}
+          <button className="btn btn-main h-11 px-5 text-[15px]" disabled={!ready}>{ai ? "Read with AI" : "Read the message"}</button>
+          {ai && <button type="button" className="btn h-11 px-4 text-[15px]" disabled={!ready} onClick={() => onRead(text, false)}>Read without AI</button>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">Or try
             {SAMPLES.map((s) => <button type="button" key={s.name} className="btn-text text-[14px]" onClick={() => setText(s.text)}>{s.name.toLowerCase()}</button>)}
           </div>
         </div>
-        <p className="mt-4 text-[13px] leading-5 text-muted">{text.length > MAX * 0.8 ? `${text.length} of ${MAX} characters. ` : ""}{ai ? "With AI, the message goes through our server to a model at Cloudflare, which says it does not keep it. Remove phone numbers and other private details first. Without AI, it stays in this browser." : "The message stays in this browser."}</p>
+        <p className="mt-4 text-[13px] leading-5 text-muted">{ai ? "With AI, the message goes through our server to a model at Cloudflare, which says it does not keep it. Remove phone numbers and other private details first. Without AI, it stays in this browser." : "The message stays in this browser."}</p>
       </form>
       <Example project={DEMO} />
     </main>

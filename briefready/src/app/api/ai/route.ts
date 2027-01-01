@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         temperature: 0,
         // Thinking took 14 to 33 seconds in our tests, and 2 to 3 without it, for nearly the same answers.
         chat_template_kwargs: { enable_thinking: false },
-        max_completion_tokens: 1000,
+        max_completion_tokens: 2000,
         response_format: { type: "json_schema", json_schema: { name: "picks", strict: true, schema: answerSchema(fields) } },
       }),
     });

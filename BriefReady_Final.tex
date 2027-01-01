@@ -1,0 +1,188 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=2cm,vmargin=1.8cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,booktabs,array,enumitem,titlesec,tikz,graphicx,caption,needspace}
+\usepackage[hidelinks,pdftitle={BriefReady: Final Product},pdfauthor={Vinayak Moudgil, Soumil Bhagat, Jai Mittal}]{hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{ink}{HTML}{1F3557}\definecolor{soft}{HTML}{EFF3F8}
+\definecolor{okc}{HTML}{1E6B45}\definecolor{unc}{HTML}{8A5A00}\definecolor{mis}{HTML}{A12B2B}
+\newcommand{\confirmed}{\textcolor{okc}{\textbf{Confirmed}}}
+\newcommand{\unclear}{\textcolor{unc}{\textbf{Unclear}}}
+\newcommand{\missing}{\textcolor{mis}{\textbf{Missing}}}
+% Put the public link here before submitting.
+\newcommand{\livelink}{\textcolor{mis}{\textbf{ADD THE LIVE LINK HERE}}}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{5pt}\titlespacing*{\subsection}{0pt}{11pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlist{itemsep=2pt,topsep=2pt,leftmargin=1.4em}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,labelformat=empty,skip=4pt}
+\newcommand{\shot}[2]{\begin{center}\setlength{\fboxsep}{0pt}\fcolorbox{black!25}{white}{\includegraphics[width=.86\textwidth]{docs/#1.png}}\captionof{figure}{#2}\end{center}}
+\pagestyle{plain}
+\begin{document}
+
+{\centering
+{\Huge\bfseries\color{ink}BriefReady}\\[6pt]
+{\Large Turning a client's message into a brief, without guessing}\\[8pt]
+Final Submission\\
+\textbf{Team:} Vinayak Moudgil, Soumil Bhagat, Jai Mittal\par}
+\vspace{2pt}{\color{ink}\hrule height 1pt}\vspace{6pt}
+
+\begin{tabularx}{\textwidth}{P{2.6cm}Y}
+\textbf{Live project} & \livelink\\
+\textbf{Source code} & \url{https://github.com/Soumil3071/MeetAndHack}\\
+\end{tabularx}
+
+\section{What BriefReady does}
+Clients often ask for work by chat or email without saying which pages they need, when it is due or what they can spend. If the builder fills those gaps by guessing, both sides can end up expecting different results.
+
+BriefReady is a website for freelancers and small teams. Paste a client's message, and it becomes an editable draft brief, a deliverables checklist and a list of questions to send back. Every point is labelled \confirmed{} (the client said it clearly), \unclear{} (the wording is vague) or \missing{} (not mentioned).
+
+One rule shapes the whole product: \textbf{BriefReady never presents a guess as a fact.}
+
+\shot{conflict}{A bakery's message. The client asked for a one-page site and for three pages, so BriefReady shows both quotes and asks.}
+
+\subsection{Try it in two minutes}
+\begin{enumerate}
+\item Open the live link and choose the ``a bakery'' example.
+\item Click \textbf{Read with AI}, or \textbf{Read without AI} to keep the message in your browser.
+\item Click any quote to see where the client wrote it.
+\item Open \textbf{Questions}, copy them, then paste a reply such as ``1. Three pages: home, menu and contact'' into the box below. The open decisions update.
+\end{enumerate}
+
+\section{Complete list of features}
+\begin{tabularx}{\textwidth}{P{4.3cm}Y}
+\toprule
+\textbf{Feature} & \textbf{What it does}\\\midrule
+\multicolumn{2}{l}{\textcolor{ink}{\textbf{Core features from our Round 1 plan}}}\\
+Paste one request & One box. The original message stays on screen, unchanged\\
+Pick out the details & Fills nine decisions: what to build, pages, features, who provides content, deadline, budget, when it is done, limits and style\\
+Label every point & Confirmed, Unclear or Missing, with the client's exact words\\
+Flag vague words and gaps & Words such as ``modern'' and ``quickly'' are marked Unclear, with the reason\\
+Editable brief and checklist & Built only from confirmed details. Everything else says ``To be confirmed''\\
+Questions for the client & One question per gap, most urgent first. Each result has a copy button\\\midrule
+\multicolumn{2}{l}{\textcolor{ink}{\textbf{Three improvements from our Round 1 plan}}}\\
+Click to trace & Click a quote to highlight its line, or a line to see its decision. Unused lines say ``Not used'' and can be linked by hand\\
+Conflict check & Two different page counts, dates or budgets are shown side by side. BriefReady never picks a side\\
+Client reply loop & Paste the client's answer, numbered or not, and open decisions update. A vague reply stays Unclear\\\midrule
+\multicolumn{2}{l}{\textcolor{ink}{\textbf{Supporting features}}}\\
+AI sorting with approval & An AI finds lines our rules miss. Each suggestion needs the user's yes\\
+Your own details & Marked ``Added by you'', so they never look like the client's words. ``Not needed'' closes a decision that does not apply\\
+Undo, saving, start over & Work is kept in the browser and can be undone or deleted\\
+Keyboard and phone use & Main actions work by keyboard, and the layout fits a phone\\
+\bottomrule
+\end{tabularx}
+
+\shot{trace}{Click to trace. The selected feature and its line in the message share the same colour.}
+
+\section{Architecture and implementation}
+\subsection{How a message is processed}
+\begin{center}
+\begin{tikzpicture}[node distance=4.2mm,
+ b/.style={draw=ink,fill=soft,rounded corners=2pt,text width=2.3cm,minimum height=1.95cm,align=center,font=\small},
+ a/.style={-{Stealth},ink,thick}]
+\node[b](s){\textbf{Split}\\into numbered phrases};
+\node[b,right=of s](r){\textbf{Rules}\\find clear details and vague words};
+\node[b,right=of r](m){\textbf{AI}\\sorts phrase numbers};
+\node[b,right=of m](c){\textbf{Code}\\checks, and copies the quotes};
+\node[b,right=of c](o){\textbf{Templates}\\write brief, checklist, questions};
+\draw[a](s)--(r);\draw[a](r)--(m);\draw[a](m)--(c);\draw[a](c)--(o);
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+\item Code splits the message into numbered phrases and remembers their exact positions.
+\item Rules find dates, budgets, pages, features and vague words. These results appear at once.
+\item If the user chooses AI, it receives the phrases and returns \textbf{only numbers}, for example \texttt{\{"features": [3, 4], "budget": []\}}. Anything else is rejected.
+\item Code merges the two and copies each quote from the original message. If only the AI found a line, or the AI and the rules disagree, the user decides.
+\item Fixed templates write the brief, checklist and questions.
+\end{enumerate}
+The AI cannot invent a quote or a deadline, because it never writes text for the brief. It can still choose the wrong line, which is why each suggestion needs approval.
+
+\subsection{Technology}
+\begin{tabularx}{\textwidth}{P{2.6cm}P{5.6cm}Y}
+\toprule
+\textbf{Part} & \textbf{Choice} & \textbf{Reason}\\\midrule
+Website & Next.js, React, TypeScript, Tailwind & One codebase for the interface, rules and server\\
+AI model & Qwen3.8 27B on Cloudflare Workers AI & Free daily allowance, and accurate in our tests\\
+Format checks & Zod & Rejects badly formed AI answers\\
+Storage & The user's browser & No accounts or database\\
+Tests & Vitest and Playwright & Check the rules and the full journey\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Privacy, security and failure}
+\begin{itemize}
+\item ``Read without AI'' keeps the message in the browser. ``Read with AI'' sends its text through our server to Cloudflare, and the page says so beside the button. We do not store it. Cloudflare's documentation says it does not keep it after answering or train AI on it.
+\item The AI key stays on the server. Pasted text is never run as code.
+\item If the AI fails or reaches its free limit, the rule results stay on screen.
+\end{itemize}
+
+\section{What changed from our proposal}
+\begin{tabularx}{\textwidth}{P{4.1cm}P{4.5cm}Y}
+\toprule
+\textbf{Round 1 plan} & \textbf{Final product} & \textbf{Why}\\\midrule
+Qwen3 1.7B running in the browser & Qwen3.8 27B on a server & In our first trials the small model found 5 of 18 answers. Later, a test laptop froze while running a 2B model\\
+Gemini as the backup AI & Our rules are the backup & Google's free tier uses content to improve its products, which does not suit client messages\\
+AI only fills gaps the rules left & The AI reads the whole message, and the rules check it & The rules missed wording we had not expected, and the AI placed it well\\
+A clear AI match becomes Confirmed & An AI-only match needs the user's yes & The AI can pick the wrong line\\
+Seven decisions & Nine: limits and style added & Clients often mention both\\
+\bottomrule
+\end{tabularx}
+
+All six core features and all three improvements were kept. The central rule did not change.
+
+\section{Testing}
+\begin{tabularx}{\textwidth}{P{4.4cm}Y}
+\toprule
+\textbf{Test} & \textbf{Result}\\\midrule
+Rules on 39 sample requests & All 351 labels match our own answers, with \textbf{0 false confirmations}. This was our most important measure\\
+AI on 10 messages & Found \textbf{20 of 20} answers the rules miss, with 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10\\
+Automated tests & 68 pass, covering rules, conflicts, replies and AI limits\\
+Full journey in Microsoft Edge & 23 checks pass, including keyboard use, phone size, reloading and AI failure\\
+Bad input & Empty text, symbols, emoji, Hindi, code, one 3,000-letter word and over 10,000 characters. Nothing crashed\\
+Fresh copy of the repository & Installed, built, passed its tests and ran using only the README steps\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Problems testing found, now fixed}
+\begin{itemize}
+\item Messages over 8,000 characters were cut without warning. The page now says how much to remove.
+\item Text with no project details gave no explanation. It now does.
+\item Sending the same reply twice matched its numbers to the wrong questions. Repeats are now ignored.
+\item Real public job posts showed that ``shop \emph{or} booking page'' was marked Confirmed. It is now Unclear.
+\end{itemize}
+\textbf{Limits of these tests:} we wrote the sample requests, the rules and the expected answers ourselves. Five use wording from real posts or a real brief. The results guard against mistakes, but do not prove accuracy on every real message.
+
+\subsection{What is not done}
+\begin{itemize}
+\item \textbf{User testing.} We planned to watch people outside the team use BriefReady, and to compare how many gaps they find with and without it. We have not done either.
+\item \textbf{Languages.} The rules read English only.
+\item \textbf{Conflicts} are checked for page counts, dates and budgets only.
+\item \textbf{The AI allowance} is shared by all visitors. When it runs out, the rules still work.
+\item \textbf{Saved work} stays in one browser and cannot be shared with a teammate.
+\end{itemize}
+
+\section{Roadmap}
+\begin{tabularx}{\textwidth}{P{2.3cm}P{5.5cm}Y}
+\toprule
+\textbf{When} & \textbf{Next step} & \textbf{Done when}\\\midrule
+First month & Test with 5 to 10 freelancers, using their own past client messages & We know how many missing decisions they find with and without BriefReady\\
+Month 2 & Fix what those tests show, and extend the conflict check to features and content & No false confirmations on their messages\\
+Month 3 & Add Hindi and mixed Hindi and English & It passes the same checks as English\\
+Later & A private link where the client can answer the questions directly & A client can reply without copying and pasting\\
+\bottomrule
+\end{tabularx}
+
+We also tested a 2B model that runs offline. It found 5 of 20 answers, against 20 of 20 on the server, so offline AI will wait until a small model passes our test.
+
+\section{Disclosure}
+\begin{itemize}
+\item \textbf{AI in the product:} Qwen3.8 27B on Cloudflare Workers AI.
+\item \textbf{AI assistance:} Claude Code wrote most of the code and tests from our plan, and drafted this document. We chose the idea, scope and design direction, and tested the product.
+\item \textbf{Libraries:} Next.js, React, TypeScript, Tailwind CSS, Zod, Lucide, Vitest and Playwright.
+\item \textbf{Fonts:} Instrument Sans and Newsreader (SIL Open Font License).
+\end{itemize}
+\end{document}

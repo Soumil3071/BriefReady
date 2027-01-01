@@ -104,6 +104,8 @@ export default function App() {
     setSaved({ ...now, project: mergeSorting(now.project, picks, list, Math.max(...list.map((p) => p.source)) + 1) });
   };
   const reply = (text: string) => {
+    // The same numbers would now point at different questions, so a repeat is never applied.
+    if (project.sources.slice(1).some((old) => old.trim() === text.trim())) return setNotice("You have already added this reply, so nothing changed.");
     const result = applyReply(project, text, asked);
     change(result.project);
     setSelection(null);
@@ -113,12 +115,13 @@ export default function App() {
   };
 
   const asked = project.asked ?? open.map((q) => q.key);
-  const unsorted = phrases.filter((p) => p.source >= (project.sorted ?? 0) && !p.smallTalk && !isLeadIn(p)).slice(0, 120);
+  const unsorted = phrases.filter((p) => p.source >= (project.sorted ?? 0) && !p.smallTalk && !isLeadIn(p));
   const toCheck = FIELD_KEYS.flatMap((k) => (project.fields[k].userValue === undefined ? project.fields[k].evidence.filter(needsCheck) : [])).length;
   const conflicts = open.filter((q) => q.conflict).length;
   const text = { brief: briefText(project), checklist: checklistText(project), questions: questionsText(open) };
   const setEdit = (t: Tab) => (edit?: Edit) => setSaved({ ...saved, edits: { ...saved.edits, [t]: edit } as Saved["edits"] });
   const settled = FIELD_KEYS.length - open.length;
+  const nothingFound = FIELD_KEYS.every((k) => !project.fields[k].evidence.length && project.fields[k].userValue === undefined);
 
   return (
     <>
@@ -155,6 +158,7 @@ export default function App() {
         <section aria-label="Results" className="min-w-0">
           <h1 className="text-[28px] leading-[34px] font-medium">{open.length ? `${settled} of ${FIELD_KEYS.length} decisions are settled` : "Every decision is settled"}</h1>
           <p className="mt-1 mb-5 text-soft">{open.length ? `${open.length} to ask the client about${conflicts ? `, including ${conflicts === 1 ? "a conflict" : `${conflicts} conflicts`}` : ""}` : "Read the brief once more before you send it"}</p>
+          {nothingFound && <p role="status" className="mb-5 rounded-lg border border-line bg-card px-4 py-3 text-[14px] leading-5"><span className="font-medium">We found no project details in this message.</span> <span className="text-soft">The rules read English only. Check the text, use “Sort with AI” if it is shown, or select a phrase on the left and choose what it answers.</span></p>}
           <div className="panel overflow-hidden">
             <div role="tablist" aria-label="Results" className="flex overflow-x-auto border-b border-line px-2 sm:gap-1 sm:px-3 pt-2"
               onKeyDown={(e) => {

@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* The client's words are always in the serif. Our words are always in the sans. */
+@theme {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-client: "Newsreader Variable", Georgia, serif;
+  --color-page: #f6f7f8;
+  --color-card: #ffffff;
+  --color-raised: #eef0f3;
+  --color-text: #171b21;
+  --color-soft: #4d5661;
+  --color-muted: #656e7a;
+  --color-line: #dfe3e8;
+  --color-ink: #1f3557;
+  --color-ok: #1e6b45;
+  --color-unclear: #8a5a00;
+  --color-missing: #a12b2b;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@layer base {
+  body { @apply bg-page text-text font-sans text-[15px] leading-[22px] antialiased; }
+  button, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  textarea:focus-visible, input:focus-visible { outline-offset: 0; }
+}
+@layer components {
+  .btn { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 hover:bg-raised disabled:opacity-50; }
+  .btn-main { @apply border-ink bg-ink text-white hover:bg-[#172944]; }
+  .btn-text { @apply inline-flex min-h-6 items-center gap-1 rounded text-[13px] leading-5 text-muted underline decoration-line underline-offset-4 transition-colors duration-150 hover:text-text; }
+  .field { @apply w-full rounded-lg border border-[#8a929d] bg-card px-3 py-2; }
+  .panel { @apply rounded-xl border border-line bg-card; }
+}
+
+/* Each status has its own line style, so it can be told apart without colour. */
+.mark { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+.mark-confirmed { text-decoration-color: var(--color-ok); text-decoration-style: solid; }
+.mark-unclear { text-decoration-color: #c98a12; text-decoration-style: wavy; text-decoration-thickness: 1.5px; }
+.mark-conflict { text-decoration-color: var(--color-missing); text-decoration-style: double; }
+.phrase { @apply cursor-pointer rounded px-0.5 py-0.5 -mx-0.5 transition-colors duration-150 hover:bg-raised; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.phrase-on, .phrase-on:hover { background: #dbe5f3; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

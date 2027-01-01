@@ -1,0 +1,211 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=2cm,vmargin=1.65cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,booktabs,array,enumitem,titlesec,tikz,needspace}
+\usepackage[hidelinks,pdftitle={BriefReady: Round 1 Plan},pdfauthor={Vinayak Moudgil, Soumil Bhagat, Jai Mittal}]{hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+
+\definecolor{ink}{HTML}{1F3557}
+\definecolor{soft}{HTML}{EFF3F8}
+\definecolor{okc}{HTML}{1E6B45}
+\definecolor{unc}{HTML}{8A5A00}
+\definecolor{mis}{HTML}{A12B2B}
+\newcommand{\confirmed}{\textcolor{okc}{\textbf{Confirmed}}}
+\newcommand{\unclear}{\textcolor{unc}{\textbf{Unclear}}}
+\newcommand{\missing}{\textcolor{mis}{\textbf{Missing}}}
+\newcommand{\tbc}{\textcolor{mis}{To be confirmed}}
+
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlist{itemsep=2pt,topsep=2pt,leftmargin=1.4em}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\pagestyle{empty}
+
+\begin{document}
+
+{\centering
+{\Huge\bfseries\color{ink}BriefReady}\\[6pt]
+{\Large Turning a client's message into a brief, without guessing}\\[8pt]
+Round 1 Submission: The Plan\\
+\textbf{Team:} Vinayak Moudgil, Soumil Bhagat, Jai Mittal\par}
+
+\vspace{2pt}{\color{ink}\hrule height 1pt}\vspace{6pt}
+
+BriefReady is a website where a freelancer or small team pastes a project request and gets an editable draft brief, a deliverables checklist and questions for the client. Every point is labelled \confirmed, \unclear{} or \missing. One rule shapes the whole design: \textbf{BriefReady never presents a guess as a fact.}
+
+\section{The problem}
+
+Project requests often arrive by chat or email without the pages, features, content, deadline or definition of done. If the builder fills those gaps by guessing, the client and builder can end up expecting different results.
+
+``Build a modern website quickly'' sounds like a request, but it settles almost nothing:
+
+\begin{tabularx}{\textwidth}{P{2.4cm}P{2.3cm}P{2.3cm}Y}
+\toprule
+\textbf{Field} & \textbf{Status} & \textbf{Quote} & \textbf{Question for the client}\\\midrule
+Deliverable & \confirmed & ``website'' & None\\
+Style & \unclear & ``modern'' & Can you share two or three sites you like?\\
+Deadline & \unclear & ``quickly'' & What date do you need it live?\\
+Pages & \missing & None & Which pages do you need?\\
+Content & \missing & None & Who will provide the text and images?\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Target users}
+\begin{itemize}
+\item \textbf{Freelancers} who agree work directly with clients, often with no one else to check the scope.
+\item \textbf{Small teams and studios} where the person who talks to the client may not be the person who builds.
+\end{itemize}
+Both need to see quickly what is agreed and what to ask, before work begins.
+
+\subsection{Evidence}
+We used published research, because our timeline does not allow for interviews. The closest large study we found is the BetterBriefs Project (2021), which surveyed over 1,700 marketers and agency staff in more than 70 countries:
+\begin{itemize}
+\item \textbf{Clients think they are clear, and builders disagree.} 83\% of marketers said their briefs use clear and concise language, but only 7\% of agencies agreed.
+\item \textbf{Unclear briefs are costly.} Respondents estimated that 33\% of marketing budgets are wasted on poor briefs and misdirected work.
+\item \textbf{Work gets briefed again.} 69\% of marketers and 73\% of agencies said rebriefs happen too often.
+\end{itemize}
+\textbf{Limits:} the study covers marketing agencies, not freelancers, and the 33\% is an estimate, not a measured loss. We expect a similar gap in smaller projects, but have not tested this.
+
+{\small Source: IPA, ``One third of marketing budgets could be wasted'', 13 October 2021. \url{https://ipa.co.uk/news/betterbriefs}}
+
+\newpage
+\section{The solution}
+
+\subsection{Workflow}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,
+ b/.style={draw=ink,fill=soft,rounded corners=2pt,text width=2.15cm,minimum height=1.95cm,align=center,font=\small},
+ a/.style={-{Stealth},ink,thick}]
+\node[b](p){\textbf{Paste}\\one request};
+\node[b,right=of p](s){\textbf{Split}\\numbered phrases};
+\node[b,right=of s](m){\textbf{Match}\\rules, then optional AI};
+\node[b,right=of m](r){\textbf{Review}\\cards beside original};
+\node[b,right=of r](o){\textbf{Copy}\\brief, checklist, questions};
+\draw[a](p)--(s);\draw[a](s)--(m);\draw[a](m)--(r);\draw[a](r)--(o);
+\end{tikzpicture}
+\end{center}
+
+After the paste, each key decision gets a card: deliverable, pages, features, content owner, deadline, budget and definition of done. A missing decision cannot be overlooked, but the user is never forced to make up an answer. It stays ``To be confirmed'' and becomes a client question. Details the user fills in are marked ``Added by you'', so they never look like the client's words.
+
+\subsection{Core features}
+\begin{enumerate}
+\item \textbf{Paste one request.} The user copies the client's message into a single box. The original message stays on screen, unchanged, next to the results.
+\item \textbf{Pick out the details.} BriefReady finds what the client asked for: what to build, features, limits, dates and who does what. If the client did not say something, it is not filled in.
+\item \textbf{Label every point.} Confirmed means the client said it clearly, Unclear means the wording is vague, and Missing means it was not mentioned. Confirmed and Unclear points show the client's exact words.
+\item \textbf{Flag vague words and gaps.} Words such as ``modern'', ``simple'' and ``ASAP'' mean different things to different people, so they are highlighted. Key decisions the client left out, such as the budget, are listed too.
+\item \textbf{Create an editable brief and checklist.} The user gets a draft brief and a list of things to deliver, using only confirmed details. Everything else says ``To be confirmed'', and the user can edit any part.
+\item \textbf{Suggest questions for the client.} Each gap becomes a simple question, with the most urgent ones first. The brief, checklist and questions each have a copy button, ready to paste into a chat or email.
+\end{enumerate}
+
+\subsection{Three improvements}
+\begin{enumerate}
+\item \textbf{Click to trace.} Select a card to highlight its source phrase, or a phrase to see its card. Unused phrases are marked ``Not used'', so users can spot what the tool missed.
+\item \textbf{Conflict check.} If a request says both ``one-page site'' and ``home, menu and contact pages'', BriefReady shows both quotes and adds a question. It never picks a side. The first version covers page counts, dates and budgets.
+\item \textbf{Client reply loop.} The user pastes the client's answers, and open fields update with the reply quoted as the source. A vague reply stays Unclear.
+\end{enumerate}
+
+\subsection{What makes it different}
+A general AI chat tool can write a convincing brief that hides its own assumptions. In BriefReady, the AI cannot write any part of the brief. It only points to a numbered phrase, and our code copies the quote. This prevents invented quotes. The AI can still choose the wrong phrase, which is why tracing and user review are part of the product.
+
+\section{Technical plan}
+
+\subsection{How a request is processed}
+\begin{enumerate}
+\item Code splits the request into numbered phrases.
+\item Rules find dates, budgets, page counts and vague words.
+\item For fields the rules did not settle, a small AI model returns a phrase number or \texttt{null}, for example \texttt{\{"content\_owner": 5, "budget": null\}}.
+\item Code checks the response format and copies the quote from the chosen phrase.
+\item Code sets the status. No phrase means Missing, vague wording means Unclear, and a clear phrase means Confirmed.
+\item Fixed templates produce the brief, checklist and questions.
+\end{enumerate}
+
+\subsection{Technology}
+\begin{tabularx}{\textwidth}{P{2.6cm}P{5.35cm}Y}
+\toprule
+\textbf{Part} & \textbf{Choice} & \textbf{Reason}\\\midrule
+Website & Next.js, TypeScript, Tailwind & One codebase for the interface and the rules\\
+Hosting & Vercel & Simple public link for judges\\
+Local AI & Qwen3 1.7B through WebLLM & Open model (Apache 2.0) with no API fees\\
+Backup AI & Google Gemini API, free tier & Used only if local AI fails and the user agrees\\
+Format checks & Zod & Rejects badly formed model output\\
+Storage & Browser only & No accounts or database\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Rules first, AI second}
+The rules-only version is a complete product and must work in any modern browser. ``Improve with local AI'' is optional, because it needs WebGPU and a first download of roughly 1~GB. If the model fails to load or stops while running, the rule results stay on screen.
+
+An early trial shows why this matters. In Firefox, WebLLM finished loading a model and then stopped with ``AbortError: Buffer unmapped''. We will compare Edge next, then the smaller Qwen3 0.6B if needed. The choice of model is provisional until those tests are done. If local AI still fails on a device, users can choose Gemini, which also returns only phrase numbers. If that fails, the rule results stay.
+
+\subsection{Testing}
+\begin{itemize}
+\item \textbf{Accuracy:} compare chosen phrases with our own answers on about 20 requests we write ourselves.
+\item \textbf{False confirmations:} count details marked Confirmed that the client did not state. This is our most important measure, and the target is zero.
+\item \textbf{Speed:} rule results appear at once, and local AI finishes in under 10 seconds on both test laptops: one with integrated graphics (Intel i7-1355U, 16~GB DDR4) and an ASUS ROG Strix with a dedicated GPU (RTX 4060, 16~GB DDR5).
+\item \textbf{Usability:} ask a few people outside the team to turn a request into a brief without help.
+\end{itemize}
+
+\section{Responsible design}
+\begin{itemize}
+\item \textbf{Privacy:} by default, requests are processed in the browser and stay on the user's device. If a user chooses the Gemini backup, we first explain that the message goes through our server to Google and ask for permission. We do not store it, and we suggest removing private details first.
+\item \textbf{Security:} pasted text is treated as plain text and never run as code. Instructions inside a request cannot add text to the brief, because the model's output is limited to phrase numbers. The Gemini key stays on our server, not in the browser.
+\item \textbf{Human oversight:} users can edit every card, and nothing is sent to the client automatically.
+\item \textbf{Accessibility:} statuses use words as well as colour, and all actions work by keyboard.
+\item \textbf{Disclosure:} we will list the libraries, models and AI tools used. AI assistant (Claude) helped us verify our solution choices, give further ideas and write this final plan in pdf.
+\end{itemize}
+
+\section{Delivery}
+
+\subsection{Development plan}
+Coding starts only when the official build window opens. Each stage leaves a working product.
+
+\begin{tabularx}{\textwidth}{P{1.3cm}P{5.8cm}Y}
+\toprule
+\textbf{Stage} & \textbf{Work} & \textbf{Done when}\\\midrule
+0 & Sample requests, model test & Test set is ready and the model is chosen\\
+1 & Rules-only workflow & A pasted request becomes a copied brief\\
+2 & Click to trace & Every quoted card links to its phrase\\
+3 & Optional AI (local, then Gemini) & Results improve, and a failure loses nothing\\
+4 & Conflict check & Conflicting pages, dates and budgets are flagged\\
+5 & Client reply loop & A pasted reply updates open fields\\
+6 & User testing and fixes & Issues found are fixed or listed as limitations\\
+\bottomrule
+\end{tabularx}
+
+If time runs short, the reply loop becomes a simple box for pasting an answer into each card.
+
+
+\subsection{Roles}
+Each member owns one area of the build and one of the three improvements. The rest is shared.
+
+\begin{tabularx}{\textwidth}{YP{3cm}}
+\toprule
+\textbf{Area} & \textbf{Owner}\\\midrule
+Interface: paste, review cards, editing, copying and \textbf{click to trace} & Vinayak Moudgil\\
+Extraction and local AI: phrase matching, statuses and \textbf{client reply loop} & Soumil Bhagat\\
+Research and rules: sources, test requests, vague words and \textbf{conflict check} & Jai Mittal\\
+Shared: user testing, fixes, documents and presentation & All three\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Main risks}
+\begin{tabularx}{\textwidth}{P{6cm}Y}
+\toprule
+\textbf{Risk} & \textbf{Response}\\\midrule
+Local AI fails on some devices & Rules still work, and Gemini is an optional backup\\
+The model picks the wrong phrase & Tracing, user review and accuracy tests\\
+Rules miss unusual wording & Show unused phrases and add rules from test requests\\
+Too much scope & Build in stages and simplify the reply loop first\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Expected impact}
+We expect users to spot missing decisions early, ask clearer questions and have fewer disagreements. In user tests, we will compare how many missing decisions people find with and without BriefReady.
+
+\end{document}

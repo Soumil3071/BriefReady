@@ -18,9 +18,13 @@ const card = (name) => page.getByRole("article", { name });
 const clip = () => page.evaluate(() => navigator.clipboard.readText());
 
 // The AI is replaced by a stand-in here. Use "npm run check:ai" for the real one.
-let ready = false, sent = 0, answer = null;
+let ready = false, sent = 0, checks = 0, slow = 0, answer = null;
 await page.route("**/api/ai", async (r) => {
-  if (r.request().method() === "GET") return r.fulfill({ json: { available: ready } });
+  if (r.request().method() === "GET") {
+    checks++;
+    if (slow) { slow--; return r.abort(); }
+    return r.fulfill({ json: { available: ready } });
+  }
   sent++;
   const { phrases } = r.request().postDataJSON();
   await new Promise((done) => setTimeout(done, 700));
@@ -124,6 +128,17 @@ await step("a repeated reply changes nothing", async () => {
 
 ready = true;
 const MESSAGE = "I need a website with a contact form. Folks ought to pick a time slot. Regulars collect stamps. Budget is $500.";
+await step("AI buttons stay after Start over, and after a failed check", async () => {
+  const both = async () => {
+    await page.getByRole("button", { name: "Read with AI" }).waitFor({ timeout: 1000 }); await page.getByRole("button", { name: "Read without AI" }).waitFor({ timeout: 1000 });
+    assert.equal(await page.getByRole("button", { name: "Read the message" }).count(), 0);
+  };
+  slow = 1; await page.reload(); await both();
+  await write(MESSAGE); await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Read with AI" && !b.disabled));
+  const before = checks;
+  for (let i = 0; i < 3; i++) { await write(MESSAGE); await page.getByRole("button", { name: "Read without AI" }).click(); await card("Budget: Confirmed").waitFor(); await startOver(); await both(); }
+  assert.equal(checks, before); // The answer is remembered, so nothing can flicker.
+});
 await step("reading without AI sends nothing", async () => {
   await page.reload(); await page.getByRole("button", { name: "Read with AI" }).waitFor(); await write(MESSAGE); await shot("8-start-ai", false);
   await page.getByRole("button", { name: "Read without AI" }).click(); await card("Budget: Confirmed").waitFor();
@@ -163,7 +178,7 @@ await step("suggestions enter the brief only after yes", async () => {
 await step("sorted work survives a reload without asking the AI again", async () => {
   const before = sent; await page.reload(); await card("Features: Confirmed").waitFor(); assert.equal(sent, before);
 });
-errors.splice(0, errors.length, ...errors.filter((e) => !/502/.test(e))); // The failure above is on purpose.
+errors.splice(0, errors.length, ...errors.filter((e) => !/502|ERR_FAILED/.test(e))); // The failures above are on purpose.
 assert.deepEqual(errors, []);
 console.log("ok no console errors");
 await browser.close();

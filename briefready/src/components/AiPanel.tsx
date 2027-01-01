@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { aiAvailable } from "@/lib/ai-available";
 import type { Picks } from "@/lib/ai-prompt";
 import { FIELD_KEYS, type Phrase } from "@/lib/types";
 
@@ -37,7 +38,7 @@ export default function AiPanel({ phrases, auto, toCheck, onPicks }: {
   };
   useEffect(() => {
     if (auto && phrases.length) void send();
-    else fetch("/api/ai").then((r) => r.json()).then((d) => setAvailable(d.available === true)).catch(() => {});
+    else void aiAvailable().then(setAvailable);
     return () => { const open = request.current; request.current = null; open?.abort(); };
     // Runs once, when the message is first opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps

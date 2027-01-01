@@ -6,9 +6,10 @@ Team: Vinayak Moudgil, Soumil Bhagat, Jai Mittal
 
 ## Run it
 
-Needs Node.js 20.9 or newer.
+The app is in the `briefready` folder. It needs Node.js 20.9 or newer.
 
 ```
+cd briefready
 npm install
 npm run build
 npm start
@@ -16,9 +17,9 @@ npm start
 
 Open http://localhost:3000. Use `npm run dev` while coding. There is no database and no account.
 
-On Windows you can also double-click `start-demo.cmd`.
+On Windows you can also double-click `briefready/start-demo.cmd`.
 
-The AI is optional. To turn it on, copy `.env.example` to `.env`, fill in the two Cloudflare values and restart. Without them, the AI button stays hidden.
+The AI is optional. To turn it on, copy `briefready/.env.example` to `briefready/.env`, fill in the two Cloudflare values and restart. Without them, the AI button stays hidden.
 
 ## How it works
 
@@ -32,7 +33,7 @@ AI reads and sorts, code checks, and every point links back to the client's word
 
 Without AI, or if it fails, steps 1, 2 and 5 still give a complete result. Details typed by the user say "Added by you" and never look like the client's words.
 
-All of these files are in `src/lib`. The screens are in `src/components`.
+All of these files are in `briefready/src/lib`. The screens are in `briefready/src/components`.
 
 ## Three improvements
 
@@ -42,6 +43,8 @@ All of these files are in `src/lib`. The screens are in `src/components`.
 
 ## Tests
 
+Run these inside the `briefready` folder.
+
 ```
 npm test                 rules, sample requests, replies and AI limits
 npm run typecheck
@@ -49,7 +52,7 @@ npm run check:browser    full walk through in Edge, with the app running
 npm run check:ai         accuracy of the real AI, with the app running and a key set
 ```
 
-`tests/requests.ts` holds 39 requests and our own answers. The main measure is false confirmations: details marked Confirmed that the client did not state. Four use wording from real public job posts. We wrote the other requests and all the rules, so this is a check against mistakes, not proof of accuracy on real messages.
+`briefready/tests/requests.ts` holds 39 requests and our own answers. The main measure is false confirmations: details marked Confirmed that the client did not state. Four use wording from real public job posts. We wrote the other requests and all the rules, so this is a check against mistakes, not proof of accuracy on real messages.
 
 ## Limits
 
@@ -57,12 +60,16 @@ npm run check:ai         accuracy of the real AI, with the app running and a key
 - In our test of 10 made-up messages, the AI found all 20 answers the rules missed and made 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10. Every AI pick needs the user's approval.
 - Conflicts are checked for page counts, dates and budgets only.
 - The AI uses a free daily allowance that all visitors share. When it runs out, the rules still work.
-- We tried running a small model in the browser first. Qwen3 1.7B missed most answers, and Qwen3.5 2B froze a test laptop, so we moved the AI to a server.
+- We tried running a small model in the browser first. Qwen3 1.7B missed most answers, and a test laptop froze while running Qwen3.5 2B, so we moved the AI to a server.
 - Work is saved in one browser only. "Start over" deletes it.
 
 ## Privacy
 
 "Read without AI" keeps the message in the browser. "Read with AI" sends its text through our server to Cloudflare Workers AI, and the start page says so next to the button. We do not store or log it. Cloudflare says it does not keep it after answering or use it to train AI models.
+
+## Other files
+
+- `BriefReady_Plan.pdf` is our Round 1 plan. Some choices have changed since, such as running the AI on a server.
 
 ## Disclosure
 

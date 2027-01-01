@@ -9,8 +9,7 @@
 \newcommand{\confirmed}{\textcolor{okc}{\textbf{Confirmed}}}
 \newcommand{\unclear}{\textcolor{unc}{\textbf{Unclear}}}
 \newcommand{\missing}{\textcolor{mis}{\textbf{Missing}}}
-% Put the public link here before submitting.
-\newcommand{\livelink}{\textcolor{mis}{\textbf{ADD THE LIVE LINK HERE}}}
+\newcommand{\livelink}{\url{https://brief-ready-taupe-psi.vercel.app}}
 \titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
 \titlespacing*{\section}{0pt}{16pt}{5pt}\titlespacing*{\subsection}{0pt}{11pt}{3pt}
@@ -142,6 +141,7 @@ Rules on 39 sample requests & All 351 labels match our own answers, with \textbf
 AI on 10 messages & Found \textbf{20 of 20} answers the rules miss, with 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10\\
 Automated tests & 68 pass, covering rules, conflicts, replies and AI limits\\
 Full journey in Microsoft Edge & 24 checks pass, including keyboard use, phone size, reloading and AI failure\\
+Live site & All 24 checks also pass on the public link. Six real AI requests worked: five took 2 to 4 seconds, and one took 41\\
 Bad input & Empty text, symbols, emoji, Hindi, code, one 3,000-letter word and over 10,000 characters. Nothing crashed\\
 Fresh copy of the repository & Installed, built, passed its tests and ran using only the README steps\\
 \bottomrule

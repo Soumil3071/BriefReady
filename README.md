@@ -4,6 +4,8 @@ Turn a client's message into a brief, without guessing. Paste one project reques
 
 Team: Vinayak Moudgil, Soumil Bhagat, Jai Mittal
 
+Live site: https://brief-ready-taupe-psi.vercel.app
+
 ## Run it
 
 The app is in the `briefready` folder. It needs Node.js 20.9 or newer.

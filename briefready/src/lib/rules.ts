@@ -75,7 +75,9 @@ function deliverable(t: string, bound: boolean): Hit[] {
     else if (NEGATION.test(before)) reason = "Mentioned, but not clearly as something to build";
     else if (isHedged(t)) reason = HEDGED_REASON;
     else if (!bound && !redo && (sideMention || !(ASK.test(before) || fragment))) reason = "Mentioned, but not clearly as something to build";
-    return [{ field: "deliverable", start, end, status: reason ? "unclear" : "confirmed", reason }];
+    // Keep "revamp our" in the quote, so the brief does not read like a brand new project.
+    const change = before.match(/\b(?:redesign|rebuild|revamp|update|redo|refresh|replace)\s+(?:(?:my|our|the|this|an?)\s+)?(?:(?:current|existing|old|whole|entire)\s+)?$/i);
+    return [{ field: "deliverable", start: change ? change.index! : start, end, status: reason ? "unclear" : "confirmed", reason }];
   });
 }
 

@@ -137,11 +137,12 @@ All six core features and all three improvements were kept. The central rule did
 \begin{tabularx}{\textwidth}{P{4.4cm}Y}
 \toprule
 \textbf{Test} & \textbf{Result}\\\midrule
-Rules on 39 sample requests & All 351 labels match our own answers, with \textbf{0 false confirmations}. This was our most important measure\\
+Rules on 41 sample requests & All 369 labels match our own answers, with \textbf{0 false confirmations}. This was our most important measure\\
 AI on 10 messages & Found \textbf{20 of 20} answers the rules miss, with 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10\\
-Automated tests & 68 pass, covering rules, conflicts, replies and AI limits\\
+Automated tests & 70 pass, covering rules, conflicts, replies and AI limits\\
 Full journey in Microsoft Edge & 24 checks pass, including keyboard use, phone size, reloading and AI failure\\
 Live site & All 24 checks also pass on the public link. Six real AI requests worked: five took 2 to 4 seconds, and one took 41\\
+User feedback & Two working people tried it. Their main complaint was that it does not know the context when a request continues an earlier conversation. Not every request is for something new\\
 Bad input & Empty text, symbols, emoji, Hindi, code, one 3,000-letter word and over 10,000 characters. Nothing crashed\\
 Fresh copy of the repository & Installed, built, passed its tests and ran using only the README steps\\
 \bottomrule
@@ -153,12 +154,15 @@ Fresh copy of the repository & Installed, built, passed its tests and ran using 
 \item Text with no project details gave no explanation. It now does.
 \item Sending the same reply twice matched its numbers to the wrong questions. Repeats are now ignored.
 \item Real public job posts showed that ``shop \emph{or} booking page'' was marked Confirmed. It is now Unclear.
+\item ``Revamp our website'' appeared in the brief as just ``website''. The full wording is now kept.
 \end{itemize}
 \textbf{Limits of these tests:} we wrote the sample requests, the rules and the expected answers ourselves. Five use wording from real posts or a real brief. The results guard against mistakes, but do not prove accuracy on every real message.
 
 \subsection{What is not done}
 \begin{itemize}
-\item \textbf{User testing.} We planned to watch people outside the team use BriefReady, and to compare how many gaps they find with and without it. We have not done either.
+\item \textbf{Ongoing conversations.} BriefReady reads one message at a time. It does not know what was agreed before, so ``change the second option to green'' gives no useful result. This was our testers' main complaint.
+\item \textbf{Service work and calls.} It is made for things that get built, so some questions do not fit work such as marketing. In a call transcript it cannot tell who is speaking.
+\item \textbf{Larger user test.} Two people have tried it. We have not compared how many gaps people find with and without BriefReady.
 \item \textbf{Languages.} The rules read English only.
 \item \textbf{Conflicts} are checked for page counts, dates and budgets only.
 \item \textbf{The AI allowance} is shared by all visitors. When it runs out, the rules still work.
@@ -169,8 +173,8 @@ Fresh copy of the repository & Installed, built, passed its tests and ran using 
 \begin{tabularx}{\textwidth}{P{2.3cm}P{5.5cm}Y}
 \toprule
 \textbf{When} & \textbf{Next step} & \textbf{Done when}\\\midrule
-First month & Test with 5 to 10 freelancers, using their own past client messages & We know how many missing decisions they find with and without BriefReady\\
-Month 2 & Fix what those tests show, and extend the conflict check to features and content & No false confirmations on their messages\\
+First month & Add context: let users say if the job is new, a revamp or a follow-up, and add earlier messages or the last brief & A follow-up updates the earlier brief, and our two testers say it solves their complaint\\
+Month 2 & Test with 5 to 10 freelancers, using their own past client messages & We know how many missing decisions they find with and without BriefReady\\
 Month 3 & Add Hindi and mixed Hindi and English & It passes the same checks as English\\
 Later & A private link where the client can answer the questions directly & A client can reply without copying and pasting\\
 \bottomrule

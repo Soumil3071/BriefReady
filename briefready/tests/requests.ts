@@ -89,4 +89,9 @@ export const CASES: Case[] = [
     expect: { deliverable: ok("inventory tool"), features: "unclear", limits: ok("No ads") } },
   { name: "existing system is not a request", text: "Our billing system is slow. The platform was made by an agency. Can you help?",
     expect: {} },
+  // From feedback by two working people: not every request is for something new.
+  { name: "revamp keeps its meaning", text: "We want to revamp our existing website. Make it work on phones. Need it by 10 March.",
+    expect: { deliverable: ok("revamp our existing website"), limits: ok("work on phones"), deadline: ok("10 March") } },
+  { name: "redesign keeps its meaning", text: "Please redesign our logo, budget is $200.",
+    expect: { deliverable: ok("redesign our logo"), budget: ok("$200") } },
 ];

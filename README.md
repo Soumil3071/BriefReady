@@ -54,12 +54,15 @@ npm run check:browser    full walk through in Edge, with the app running
 npm run check:ai         accuracy of the real AI, with the app running and a key set
 ```
 
-`briefready/tests/requests.ts` holds 39 requests and our own answers. The main measure is false confirmations: details marked Confirmed that the client did not state. Four use wording from real public job posts. We wrote the other requests and all the rules, so this is a check against mistakes, not proof of accuracy on real messages.
+`briefready/tests/requests.ts` holds 41 requests and our own answers. The main measure is false confirmations: details marked Confirmed that the client did not state. Four use wording from real public job posts. We wrote the other requests and all the rules, so this is a check against mistakes, not proof of accuracy on real messages.
 
 ## Limits
 
 - The rules read English only, and unusual wording can be missed. Missed phrases stay visible as "Not used".
 - In our test of 10 made-up messages, the AI found all 20 answers the rules missed and made 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10. Every AI pick needs the user's approval.
+- It reads one message at a time and does not know what was agreed earlier, so follow-ups such as "change the second option" need their context pasted in too.
+- It is made for things that get built. Service work, such as marketing, needs different questions.
+- It cannot tell speakers apart in a call transcript. Paste only the client's lines.
 - Conflicts are checked for page counts, dates and budgets only.
 - The AI uses a free daily allowance that all visitors share. When it runs out, the rules still work.
 - We tried running a small model in the browser first. Qwen3 1.7B missed most answers, and a test laptop froze while running Qwen3.5 2B, so we moved the AI to a server.

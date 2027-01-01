@@ -1,6 +1,6 @@
 // Measures the real AI on phrases the rules miss. Needs the app running with a key in .env.
 const url = process.env.APP_URL ?? "http://localhost:3000";
-const TOPICS = ["pages", "features", "content", "deadline", "budget", "done", "limits", "style"];
+const TOPICS = ["deliverable", "pages", "features", "content", "deadline", "budget", "done", "limits", "style"];
 // Each message: phrases, and the phrase number we expect per topic. Anything else should be empty.
 const CASES = [
   [["Meera from our office is going to type up all the words and her brother has the pictures.", "The whole thing is over once orders land in my inbox.", "Our oven broke last week."], { content: 1, done: 2 }],

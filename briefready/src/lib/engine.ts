@@ -1,6 +1,6 @@
 import { overlaps, plain, splitPhrases } from "./phrases";
 import { deliverableName, readAnswer, readListItem, readPhrase, toEvidence, type Hit } from "./rules";
-import { FIELD_KEYS, type Assessment, type Evidence, type Field, type FieldKey, type Phrase, type Project, type Value } from "./types";
+import { FIELD_KEYS, LIST_FIELDS, type Assessment, type Evidence, type Field, type FieldKey, type Phrase, type Project, type Value } from "./types";
 
 type Found = { field: FieldKey; evidence: Evidence };
 interface ReadSourceOptions { asked?: FieldKey[]; relaxed?: boolean; today?: Date }
@@ -119,17 +119,17 @@ export function disagree(a?: Value, b?: Value): boolean {
   return false;
 }
 
-/** AI picks stay Unclear until a person has checked them. */
-export const needsCheck = (e: Evidence) => e.origin === "ai" && !e.accepted;
+/** AI suggestions, and quotes where the rules and the AI disagree, wait for a person. */
+export const needsCheck = (e: Evidence) => !e.accepted && (e.origin === "ai" || !!e.disputed);
 export const evidenceStatus = (e: Evidence) => (needsCheck(e) ? "unclear" : e.status);
 
 /** Step 4 of the plan: code, never the AI, sets the status of a decision. */
 export function assess(field: Field): Assessment {
   const { key } = field;
   if (!field.evidence.length) return { status: "missing" };
-  // An unchecked AI pick is only a suggestion. It never changes the status of what the client's words already settled.
+  // An unchecked quote is only a suggestion. It never changes the status of what is already settled.
   const evidence = field.evidence.filter((e) => !needsCheck(e));
-  if (!evidence.length) return { status: "unclear", reason: "AI found this, so check it first" };
+  if (!evidence.length) return { status: "unclear", reason: field.evidence.some((e) => e.disputed) ? "The rules and the AI disagree, so check it first" : "Found by the AI, so check it first" };
   const clear = evidence.filter((e) => evidenceStatus(e) === "confirmed");
   const vague = evidence.find((e) => evidenceStatus(e) === "unclear");
 
@@ -210,6 +210,34 @@ export function linkPhrase(project: Project, key: FieldKey, phrase: Phrase, orig
     toEvidence(hit, phrase.source, text, phrase.start, origin));
   const field = project.fields[key];
   return { ...project, fields: { ...project.fields, [key]: { ...field, evidence: tidy(key, [...field.evidence, ...fresh]) } } };
+}
+
+/**
+ * Merge the AI's sorting with what the rules found. `picks` holds phrase numbers per section.
+ * - Both agree: keep the quote and the status the rules gave it.
+ * - Only the AI found it: add the client's words as a suggestion to check.
+ * - The AI put the phrase somewhere else: keep the quote, but ask a person to decide.
+ */
+export function mergeSorting(project: Project, picks: Partial<Record<FieldKey, number[]>>, phrases: Phrase[], sorted: number, today = new Date()): Project {
+  const placed = (key: FieldKey) => (picks[key] ?? []).flatMap((n) => phrases[n - 1] ?? []);
+  let next: Project = { ...project, sorted };
+  for (const key of FIELD_KEYS) {
+    const field = project.fields[key];
+    if (field.userValue !== undefined) continue;
+    const evidence = field.evidence.map((e) => {
+      // Numbered replies were matched to a question, so they are not up for debate.
+      if (e.origin !== "rule" || e.source > 0 || e.accepted || placed(key).some((p) => overlaps(p, e))) return e;
+      const elsewhere = FIELD_KEYS.some((k) => k !== key && placed(k).some((p) => overlaps(p, e)) && !project.fields[k].evidence.some((x) => placed(k).some((p) => overlaps(p, e) && overlaps(p, x))));
+      return elsewhere ? { ...e, disputed: true } : e;
+    });
+    next = updateField(next, key, { evidence });
+
+    const settled = !LIST_FIELDS.includes(key) && evidence.some((e) => evidenceStatus(e) === "confirmed");
+    if (settled) continue;
+    for (const phrase of placed(key))
+      if (!evidence.some((e) => overlaps(e, phrase)) && !field.replaced?.some((e) => overlaps(e, phrase))) next = linkPhrase(next, key, phrase, "ai", today);
+  }
+  return next;
 }
 
 export function updateField(project: Project, key: FieldKey, patch: Partial<Field>): Project {

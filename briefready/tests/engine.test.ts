@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allPhrases, applyReply, assess, evidenceStatus, fieldsUsing, linkPhrase, readRequest, updateField } from "../src/lib/engine";
+import { allPhrases, applyReply, assess, evidenceStatus, fieldsUsing, linkPhrase, mergeSorting, needsCheck, readRequest, updateField } from "../src/lib/engine";
 import { briefText, checklistText, questions } from "../src/lib/outputs";
 import { parsePicks } from "../src/lib/ai-prompt";
 import { splitPhrases } from "../src/lib/phrases";
@@ -136,6 +136,42 @@ describe("client reply loop", () => {
     expect(assess(project.fields.budget)).toMatchObject({ status: "confirmed" });
     expect(project.fields.deadline.userValue).toBe("1 June");
     expect(kept).toContain("deadline");
+  });
+});
+
+describe("merging the AI's sorting", () => {
+  const text = "I need a website with a contact form. Folks ought to pick a time slot. Budget is $500. We need it soon.";
+  const p = read(text);
+  const list = allPhrases(p); // 1 website, 2 time slot, 3 budget, 4 soon
+  const merge = (picks: Parameters<typeof mergeSorting>[1]) => mergeSorting(p, picks, list, 1, TODAY);
+  it("keeps what both found, and adds what only the AI found as a suggestion", () => {
+    const m = merge({ deliverable: [1], features: [1, 2], budget: [3], deadline: [4] });
+    expect(m.fields.deliverable).toEqual(p.fields.deliverable);
+    expect(m.fields.budget).toEqual(p.fields.budget);
+    expect(m.fields.features.evidence.map((e) => [e.quote, needsCheck(e)])).toEqual([["contact form", false], ["Folks ought to pick a time slot", true]]);
+    expect(briefText(m)).not.toContain("time slot");
+    expect(m.sorted).toBe(1);
+  });
+  it("never lets the AI turn vague wording into a fact", () => {
+    const m = merge({ deadline: [4, 2] });
+    expect(assess(m.fields.deadline).status).toBe("unclear");
+    const yes = m.fields.deadline.evidence.map((e) => ({ ...e, accepted: true }));
+    expect(assess({ key: "deadline", evidence: yes }).status).toBe("unclear");
+  });
+  it("asks a person when the AI puts a quote in another section", () => {
+    const m = merge({ deliverable: [1], limits: [3] });
+    expect(m.fields.budget.evidence[0].disputed).toBe(true);
+    expect(briefText(m)).not.toContain("$500");
+    expect(assess({ ...m.fields.budget, evidence: [{ ...m.fields.budget.evidence[0], accepted: true }] }).status).toBe("confirmed");
+  });
+  it("leaves details alone when the AI says nothing about them, and never touches user edits", () => {
+    expect(merge({}).fields).toEqual(p.fields);
+    const own = updateField(p, "features", { userValue: "Mine" });
+    expect(mergeSorting(own, { features: [2] }, list, 1, TODAY).fields.features).toEqual(own.fields.features);
+  });
+  it("copies every AI suggestion exactly from the message", () => {
+    const all = Object.fromEntries(FIELD_KEYS.map((k) => [k, [1, 2, 3, 4]]));
+    for (const k of FIELD_KEYS) for (const e of merge(all).fields[k].evidence) expect(e.quote).toBe(text.slice(e.start, e.end));
   });
 });
 

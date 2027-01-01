@@ -5,8 +5,8 @@ import { isLeadIn, splitPhrases } from "@/lib/phrases";
 import { FIELD_KEYS, type Phrase, type Project } from "@/lib/types";
 
 /** The original text, exactly as pasted, with each phrase selectable and each quote underlined. */
-export default function Message({ project, source, activeIds, onSelect }: {
-  project: Project; source: number; activeIds: Set<string>; onSelect: (p: Phrase) => void;
+export default function Message({ project, source, activeIds, tint, onSelect }: {
+  project: Project; source: number; activeIds: Set<string>; tint?: string; onSelect: (p: Phrase) => void;
 }) {
   const text = project.sources[source];
   const marks = FIELD_KEYS.flatMap((key) => {
@@ -33,6 +33,7 @@ export default function Message({ project, source, activeIds, onSelect }: {
           <Fragment key={p.id}>
             {text.slice(i ? phrases[i - 1].end : 0, p.start)}
             <span id={`phrase-${p.id}`} role="button" tabIndex={0} aria-pressed={activeIds.has(p.id)}
+              style={activeIds.has(p.id) && tint ? { backgroundColor: tint } : undefined}
               className={`phrase ${activeIds.has(p.id) ? "phrase-on" : ""}`}
               onClick={() => onSelect(p)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p); } }}>

@@ -5,6 +5,7 @@ import { aiRequest, answerSchema, buildMessages, parsePicks } from "@/lib/ai-pro
  * We never store or log messages, and the reply is checked before anything reaches the page.
  */
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // Seconds allowed when hosted on Vercel.
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 const keys = () => ({ account: process.env.CLOUDFLARE_ACCOUNT_ID?.trim(), token: process.env.CLOUDFLARE_API_TOKEN?.trim() });
 
@@ -40,12 +41,14 @@ export async function POST(request: Request) {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(50_000),
       body: JSON.stringify({
         model: process.env.AI_MODEL || "@cf/qwen/qwen3.8-27b",
         messages: buildMessages(phrases, fields),
-        reasoning_effort: "low",
-        max_completion_tokens: 1500,
+        temperature: 0,
+        // Thinking took 14 to 33 seconds in our tests, and 2 to 3 without it, for nearly the same answers.
+        chat_template_kwargs: { enable_thinking: false },
+        max_completion_tokens: 1000,
         response_format: { type: "json_schema", json_schema: { name: "picks", strict: true, schema: answerSchema(fields) } },
       }),
     });

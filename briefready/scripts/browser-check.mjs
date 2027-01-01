@@ -17,6 +17,19 @@ const tab = (name) => page.getByRole("tab", { name }).click();
 const card = (name) => page.getByRole("article", { name });
 const clip = () => page.evaluate(() => navigator.clipboard.readText());
 
+// The AI is replaced by a stand-in here. Use "npm run check:ai" for the real one.
+let ready = false, sent = 0, answer = null;
+await page.route("**/api/ai", async (r) => {
+  if (r.request().method() === "GET") return r.fulfill({ json: { available: ready } });
+  sent++;
+  const { phrases } = r.request().postDataJSON();
+  await new Promise((done) => setTimeout(done, 700));
+  await r.fulfill(answer(phrases)).catch(() => {});
+});
+const at = (phrases, word) => [phrases.findIndex((p) => p.includes(word)) + 1];
+const write = (text) => page.getByLabel("The client’s message").fill(text);
+const startOver = async () => { page.once("dialog", (d) => d.accept()); await page.getByRole("button", { name: "Start over" }).click(); await page.getByLabel("The client’s message").waitFor(); };
+
 await page.goto(url);
 await step("start page", async () => { await page.getByRole("button", { name: "Read the message" }).waitFor(); await shot("1-start"); });
 await step("read a request", async () => {
@@ -35,7 +48,7 @@ await step("trace from phrase to card by keyboard", async () => {
   const phrase = page.getByRole("button", { name: /order cakes online/ }).first();
   await phrase.focus(); await page.keyboard.press("Enter");
   assert.equal(await phrase.getAttribute("aria-pressed"), "true");
-  assert.match(await card("Features").getAttribute("class"), /eef3fa/);
+  assert.match(await card("Features").getAttribute("class"), /card-on/);
 });
 await step("link an unused phrase, then undo", async () => {
   await page.getByRole("button", { name: /My cousin Ravi.*Not used/ }).click();
@@ -77,38 +90,62 @@ await step("edit and copy the brief", async () => {
   await tab("checklist"); await shot("7-checklist");
 });
 await step("work survives a reload", async () => { await page.reload(); await card("Deadline: Confirmed").waitFor(); });
-let ai = { status: 502, json: { error: "The AI did not answer" } }, sent = 0;
-await page.route("**/api/ai", (r) => r.request().method() === "GET" ? r.fulfill({ json: { available: true } }) : (sent++, r.fulfill(ai)));
-await step("AI asks first, and Cancel sends nothing", async () => {
-  await page.reload(); await page.getByRole("button", { name: "Improve with AI" }).click();
-  await page.getByText("Send these phrases to the AI?").waitFor(); await shot("8-ai-consent", false);
-  await page.getByRole("button", { name: "Cancel" }).click(); assert.equal(sent, 0);
-});
-await step("AI failure loses nothing", async () => {
-  await page.getByRole("button", { name: "Improve with AI" }).click(); await page.getByRole("button", { name: "Send", exact: true }).click();
-  await page.getByText("have not changed").waitFor(); await card("Deadline: Confirmed").waitFor();
-});
-await step("AI picks wait for the user", async () => {
-  ai = { status: 200, json: { picks: { limits: [1] } } };
-  await page.getByRole("button", { name: "Try again" }).click(); await page.getByRole("button", { name: "Send", exact: true }).click();
-  await card("Limits: Unclear").getByRole("button", { name: "Yes, this answers it" }).click();
-  await card("Limits: Confirmed").waitFor();
-});
-errors.splice(0, errors.length, ...errors.filter((e) => !/502/.test(e))); // The failure above is on purpose.
 await step("no sideways scroll on a phone", async () => {
   await page.setViewportSize({ width: 375, height: 740 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot("9-phone");
+  await page.setViewportSize({ width: 1366, height: 768 });
 });
 await step("start over clears the browser", async () => {
-  page.once("dialog", (d) => d.accept()); await page.getByRole("button", { name: "Start over" }).click();
-  await page.getByLabel("The client’s message").waitFor(); await shot("10-phone-start");
-  assert.equal(await page.evaluate(() => localStorage.getItem("briefready:v2")), null);
+  await startOver(); assert.equal(await page.evaluate(() => localStorage.getItem("briefready:v3")), null);
 });
 await step("pasted HTML stays plain text", async () => {
-  await page.getByLabel("The client’s message").fill('<img src=x onerror="window.hacked=1"> I need a logo.');
+  await write('<img src=x onerror="window.hacked=1"> I need a logo.');
   await page.getByRole("button", { name: "Read the message" }).click(); await card("What to build: Confirmed").waitFor();
-  assert.equal(await page.evaluate(() => window.hacked), undefined);
+  assert.equal(await page.evaluate(() => window.hacked), undefined); await startOver();
 });
+
+ready = true;
+const MESSAGE = "I need a website with a contact form. Folks ought to pick a time slot. Regulars collect stamps. Budget is $500.";
+await step("reading without AI sends nothing", async () => {
+  await page.reload(); await page.getByRole("button", { name: "Read with AI" }).waitFor(); await write(MESSAGE); await shot("8-start-ai", false);
+  await page.getByRole("button", { name: "Read without AI" }).click(); await card("Budget: Confirmed").waitFor();
+  await page.getByRole("button", { name: "Sort with AI" }).click(); await page.getByRole("button", { name: "Cancel" }).click();
+  assert.equal(sent, 0); await startOver();
+});
+await step("AI failure keeps the rule results", async () => {
+  answer = () => ({ status: 502, json: { error: "The AI did not answer" } });
+  await write(MESSAGE); await page.getByRole("button", { name: "Read with AI" }).click();
+  await card("Budget: Confirmed").waitFor(); await page.getByText("The AI is sorting the message").waitFor();
+  await page.getByText("You still have the results").waitFor(); await card("Budget: Confirmed").waitFor();
+});
+await step("AI sorts every line, and edits made meanwhile are kept", async () => {
+  answer = (p) => ({ json: { picks: { deliverable: at(p, "website"), pages: [], features: [...at(p, "website"), ...at(p, "time slot"), ...at(p, "stamps")], content: [], deadline: [], budget: at(p, "$500"), done: [], limits: [], style: [] } } });
+  await page.getByRole("button", { name: "Try again" }).click(); await page.getByRole("button", { name: "Send", exact: true }).click();
+  await card("Limits").getByRole("button", { name: "Not needed" }).click();
+  await page.getByText("2 lines need your check").waitFor(); await card("Limits: Added by you").waitFor();
+  assert.equal(await card("Features").getByText("AI suggestion").count(), 2);
+});
+await step("each feature highlights its own line", async () => {
+  for (const words of ["contact form", "Folks ought to pick a time slot", "Regulars collect stamps"]) {
+    await card("Features").getByRole("button", { name: `“${words}”`, exact: true }).click();
+    const on = page.locator("[role=button][aria-pressed=true]");
+    assert.equal(await on.count(), 1); assert.ok((await on.innerText()).includes(words));
+    assert.equal(await on.evaluate((e) => e.style.backgroundColor), "rgb(255, 226, 184)");
+  }
+  await shot("10-ai-sorted", false);
+  await card("Features").getByRole("button", { name: "Features", exact: true }).click();
+  assert.equal(await page.locator("[role=button][aria-pressed=true]").count(), 3);
+});
+await step("suggestions enter the brief only after yes", async () => {
+  await tab("brief"); assert.doesNotMatch(await page.getByRole("textbox").inputValue(), /stamps/);
+  await tab("decisions"); await card("Features").getByRole("button", { name: "Yes to all 2" }).click();
+  await page.getByText("nothing left to check").waitFor();
+  await tab("brief"); assert.match(await page.getByRole("textbox").inputValue(), /time slot", "Regulars collect stamps"/);
+});
+await step("sorted work survives a reload without asking the AI again", async () => {
+  const before = sent; await page.reload(); await card("Features: Confirmed").waitFor(); assert.equal(sent, before);
+});
+errors.splice(0, errors.length, ...errors.filter((e) => !/502/.test(e))); // The failure above is on purpose.
 assert.deepEqual(errors, []);
 console.log("ok no console errors");
 await browser.close();

@@ -35,7 +35,9 @@ export interface Evidence {
   status: "confirmed" | "unclear";
   reason?: string;
   origin: "rule" | "ai" | "user";
-  /** AI picks stay Unclear until a person has checked them. */
+  /** The AI put this phrase in a different section, so a person should decide. */
+  disputed?: boolean;
+  /** Set when a person says yes to an AI suggestion or settles a disagreement. */
   accepted?: boolean;
   value?: Value;
 }
@@ -59,6 +61,8 @@ export interface Project {
   /** sources[0] is the request, the rest are replies. They are never changed. */
   sources: string[];
   fields: Record<FieldKey, Field>;
+  /** How many of the sources the AI has sorted. */
+  sorted?: number;
   /** The question order the client was last sent, so numbered answers match. */
   asked?: FieldKey[];
 }

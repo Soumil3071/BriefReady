@@ -22,19 +22,21 @@ The AI is optional. To turn it on, copy `.env.example` to `.env`, fill in the tw
 
 ## How it works
 
+AI reads and sorts, code checks, and every point links back to the client's words.
+
 1. `phrases.ts` splits the message into numbered phrases and remembers their exact positions.
-2. `rules.ts` looks for dates, budgets, pages, features and vague words in each phrase.
-3. `engine.ts` copies the quote from the original message and sets the status. It also checks for conflicts and reads client replies.
-4. If the user agrees, an AI reads the phrases that were not used. It can only return phrase numbers, for decisions that are missing or are lists, such as features. `ai-prompt.ts` rejects anything else.
+2. `rules.ts` finds clear details straight away, so there are results on screen at once. It also spots vague words, dates, budgets and conflicts.
+3. If the user chooses "Read with AI", Qwen reads the numbered phrases and returns only numbers: which phrases belong in which section. `ai-prompt.ts` rejects anything else.
+4. `engine.ts` merges the two. It copies each quote from the original message and sets the status. If only the AI found a line, or the two disagree, a person must say yes before it counts.
 5. `outputs.ts` fills fixed templates for the brief, checklist and questions.
 
-AI picks stay Unclear until the user checks them. Details typed by the user say "Added by you" and never look like the client's words.
+Without AI, or if it fails, steps 1, 2 and 5 still give a complete result. Details typed by the user say "Added by you" and never look like the client's words.
 
 All of these files are in `src/lib`. The screens are in `src/components`.
 
 ## Three improvements
 
-- **Click to trace:** select a quote to see its phrase, or a phrase to see its decision. Unused phrases say "Not used" and can be linked by hand.
+- **Click to trace:** select a quote to highlight its line in the message, in the colour of its section. Select a phrase to see its section. Unused phrases say "Not used" and can be linked by hand.
 - **Conflict check:** two different page counts, dates or budgets are shown together, and the client is asked which one is right.
 - **Client reply loop:** paste the client's answer, numbered or not, and the open decisions update with the reply as the source.
 
@@ -52,7 +54,7 @@ npm run check:ai         accuracy of the real AI, with the app running and a key
 ## Limits
 
 - The rules read English only, and unusual wording can be missed. Missed phrases stay visible as "Not used".
-- In our test of 10 made-up messages, the AI found all 20 answers the rules missed, with no wrong picks. The slowest took 30 seconds. Real messages may do worse, so every pick still needs the user's approval.
+- In our test of 10 made-up messages, the AI found all 20 answers the rules missed and made 3 wrong picks. The slowest took 4 seconds. Longer real posts took up to 10. Every AI pick needs the user's approval.
 - Conflicts are checked for page counts, dates and budgets only.
 - The AI uses a free daily allowance that all visitors share. When it runs out, the rules still work.
 - We tried running a small model in the browser first. Qwen3 1.7B missed most answers, and Qwen3.5 2B froze a test laptop, so we moved the AI to a server.
@@ -60,7 +62,7 @@ npm run check:ai         accuracy of the real AI, with the app running and a key
 
 ## Privacy
 
-Messages stay in the browser by default. Before the AI is used, we show the exact phrases that will be sent and ask for permission. They go through our server to Cloudflare Workers AI. We do not store or log them. Cloudflare says it does not keep them after answering or use them to train AI models.
+"Read without AI" keeps the message in the browser. "Read with AI" sends its text through our server to Cloudflare Workers AI, and the start page says so next to the button. We do not store or log it. Cloudflare says it does not keep it after answering or use it to train AI models.
 
 ## Disclosure
 

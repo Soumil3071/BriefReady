@@ -3,10 +3,11 @@ import { RotateCcw, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import type { Picks } from "@/lib/ai-prompt";
-import { allPhrases, applyReply, assess, fieldsUsing, linkPhrase, readRequest, updateField, wasReplaced } from "@/lib/engine";
+import { allPhrases, applyReply, fieldsUsing, linkPhrase, mergeSorting, needsCheck, readRequest, updateField } from "@/lib/engine";
+import { TINT } from "@/lib/colours";
 import { briefText, checklistText, FIELD_NAMES, questions, questionsText } from "@/lib/outputs";
-import { isLeadIn } from "@/lib/phrases";
-import { FIELD_KEYS, LIST_FIELDS, type Field, type FieldKey, type Phrase, type Project } from "@/lib/types";
+import { isLeadIn, overlaps } from "@/lib/phrases";
+import { FIELD_KEYS, type Evidence, type Field, type FieldKey, type Phrase, type Project } from "@/lib/types";
 import AiPanel from "./AiPanel";
 import FieldCard from "./FieldCard";
 import Message from "./Message";
@@ -16,11 +17,11 @@ import Start from "./Start";
 
 const TABS = ["decisions", "brief", "checklist", "questions"] as const;
 type Tab = (typeof TABS)[number];
-type Selection = { field: FieldKey } | { phrase: string } | null;
+type Selection = { field: FieldKey; quote?: Evidence } | { phrase: string } | null;
 interface Saved { project: Project; edits: Partial<Record<Tab, Edit>> }
 
 // Change this number when the rules change, so old results are not shown as new ones.
-const STORE = "briefready:v2";
+const STORE = "briefready:v3";
 const savedShape = z.object({
   project: z.object({ sources: z.array(z.string()).min(1), fields: z.record(z.enum(FIELD_KEYS), z.object({ key: z.enum(FIELD_KEYS), evidence: z.array(z.object({ source: z.number(), start: z.number(), end: z.number(), quote: z.string() }).loose()) }).loose()) }).loose(),
   edits: z.record(z.string(), z.object({ text: z.string(), base: z.string() })),
@@ -33,11 +34,14 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("decisions");
   const [selection, setSelection] = useState<Selection>(null);
   const [notice, setNotice] = useState("");
+  const [autoAi, setAutoAi] = useState(false);
   const jump = useRef<string | null>(null);
+  const latest = useRef<Saved | null>(null);
+  latest.current = saved;
 
   useEffect(() => {
     try {
-      localStorage.removeItem("briefready:v1");
+      for (const old of ["briefready:v1", "briefready:v2"]) localStorage.removeItem(old);
       const raw = localStorage.getItem(STORE);
       const parsed = raw && savedShape.safeParse(JSON.parse(raw));
       if (parsed && parsed.success) setSaved(parsed.data as unknown as Saved);
@@ -75,16 +79,16 @@ export default function App() {
     </header>
   );
   if (!ready) return header;
-  if (!saved || !project) return <>{header}<Start onRead={(text) => { setSaved({ project: readRequest(text), edits: {} }); setPast([]); window.scrollTo(0, 0); }} /></>;
+  if (!saved || !project) return <>{header}<Start onRead={(text, useAi) => { setAutoAi(useAi); setSaved({ project: readRequest(text), edits: {} }); setPast([]); window.scrollTo(0, 0); }} /></>;
 
   const chosen = selection && "phrase" in selection ? phrases.find((p) => p.id === selection.phrase) : undefined;
   const activeFields: FieldKey[] = selection ? ("field" in selection ? [selection.field] : chosen ? fieldsUsing(project, chosen) : []) : [];
-  const activePhrases = new Set(selection ? ("field" in selection ? phrases.filter((p) => fieldsUsing(project, p).includes(selection.field)).map((p) => p.id) : [selection.phrase]) : []);
+  const activePhrases = new Set(selection ? ("field" in selection ? phrases.filter((p) => (selection.quote ? overlaps(p, selection.quote) : fieldsUsing(project, p).includes(selection.field))).map((p) => p.id) : [selection.phrase]) : []);
 
-  const traceField = (key: FieldKey) => {
-    const first = phrases.find((p) => fieldsUsing(project, p).includes(key));
+  const traceField = (key: FieldKey, quote?: Evidence) => {
+    const first = phrases.find((p) => (quote ? overlaps(p, quote) : fieldsUsing(project, p).includes(key)));
     jump.current = first ? `phrase-${first.id}` : null;
-    setSelection({ field: key });
+    setSelection({ field: key, quote });
   };
   const tracePhrase = (p: Phrase) => {
     if (selection && "phrase" in selection && selection.phrase === p.id) return setSelection(null);
@@ -93,20 +97,11 @@ export default function App() {
     setSelection({ phrase: p.id });
   };
   const takePicks = (picks: Picks, list: Phrase[]) => {
-    // Read the newest project, because the user may have kept working while the AI was busy.
-    setSaved((now) => {
-      if (!now) return now;
-      let next = now.project;
-      for (const key of FIELD_KEYS) {
-        if (next.fields[key].userValue !== undefined) continue;
-        for (const n of picks[key] ?? []) {
-          const phrase = list[n - 1];
-          // Skip anything the user linked while the AI was busy.
-          if (phrase && !fieldsUsing(next, phrase).length) next = linkPhrase(next, key, phrase, "ai");
-        }
-      }
-      return { ...now, project: next };
-    });
+    // Use the newest version, because the user may have kept working while the AI was busy.
+    const now = latest.current;
+    if (!now) return;
+    setPast((p) => [...p.slice(-30), now]);
+    setSaved({ ...now, project: mergeSorting(now.project, picks, list, Math.max(...list.map((p) => p.source)) + 1) });
   };
   const reply = (text: string) => {
     const result = applyReply(project, text, asked);
@@ -118,10 +113,8 @@ export default function App() {
   };
 
   const asked = project.asked ?? open.map((q) => q.key);
-  // The AI may fill what is missing, and add to lists such as features.
-  const askable = FIELD_KEYS.filter((k) => project.fields[k].userValue === undefined && (LIST_FIELDS.includes(k) || !project.fields[k].evidence.length));
-  // The rules already used the other phrases, so the AI only needs to look at what is left.
-  const unused = phrases.filter((p) => !p.smallTalk && !isLeadIn(p) && !fieldsUsing(project, p).length && !wasReplaced(project, p)).slice(0, 60);
+  const unsorted = phrases.filter((p) => p.source >= (project.sorted ?? 0) && !p.smallTalk && !isLeadIn(p)).slice(0, 120);
+  const toCheck = FIELD_KEYS.flatMap((k) => (project.fields[k].userValue === undefined ? project.fields[k].evidence.filter(needsCheck) : [])).length;
   const conflicts = open.filter((q) => q.conflict).length;
   const text = { brief: briefText(project), checklist: checklistText(project), questions: questionsText(open) };
   const setEdit = (t: Tab) => (edit?: Edit) => setSaved({ ...saved, edits: { ...saved.edits, [t]: edit } as Saved["edits"] });
@@ -136,7 +129,7 @@ export default function App() {
             {project.sources.map((_, i) => (
               <div key={i} className={i ? "mt-6 border-t border-line pt-6" : ""}>
                 <h2 className="mb-3 text-[14px] leading-5 font-medium text-soft">{i ? `Client reply ${i}` : "The client’s message"}</h2>
-                <Message project={project} source={i} activeIds={activePhrases} onSelect={tracePhrase} />
+                <Message project={project} source={i} activeIds={activePhrases} tint={activeFields[0] && TINT[activeFields[0]]} onSelect={tracePhrase} />
               </div>
             ))}
           </div>
@@ -179,9 +172,10 @@ export default function App() {
             </div>
             <div id="results" role="tabpanel" aria-labelledby={`tab-${tab}`}>
               <div hidden={tab !== "decisions"}>
-                <AiPanel phrases={unused} fields={askable} onPicks={takePicks} />
+                {(unsorted.length > 0 || project.sorted) && <AiPanel phrases={unsorted} auto={autoAi && !project.sorted} toCheck={toCheck} onPicks={takePicks} />}
                 {FIELD_KEYS.map((key) => (
-                  <FieldCard key={key} field={project.fields[key]} active={activeFields.includes(key)} onTrace={() => traceField(key)}
+                  <FieldCard key={key} field={project.fields[key]} active={activeFields.includes(key)}
+                    traced={selection && "field" in selection && selection.field === key ? selection.quote : undefined} onTrace={(e) => traceField(key, e)}
                     onChange={(patch: Partial<Field>) => change(updateField(project, key, patch))} />
                 ))}
               </div>

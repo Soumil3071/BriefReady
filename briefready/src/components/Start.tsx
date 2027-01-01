@@ -33,6 +33,7 @@ export default function Start({ onRead }: { onRead: (text: string, useAi: boolea
           </div>
         </div>
         <p className="mt-4 text-[13px] leading-5 text-muted">{ai !== false ? "With AI, the message goes through our server to a model at Cloudflare, which says it does not keep it. Remove phone numbers and other private details first. Without AI, it stays in this browser." : "The message stays in this browser."}</p>
+        {ai !== false && <p className="mt-2 text-[13px] leading-5 text-muted">The AI is free but limited to about 60 to 300 messages a day, shared by everyone using this site. If it runs out, you still get results without AI.</p>}
       </form>
       <Example project={DEMO} />
     </main>

@@ -137,6 +137,7 @@ await step("AI buttons stay after Start over, and after a failed check", async (
   await write(MESSAGE); await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Read with AI" && !b.disabled));
   const before = checks;
   for (let i = 0; i < 3; i++) { await write(MESSAGE); await page.getByRole("button", { name: "Read without AI" }).click(); await card("Budget: Confirmed").waitFor(); await startOver(); await both(); }
+  await page.getByText(/shared by everyone using this site/).waitFor();
   assert.equal(checks, before); // The answer is remembered, so nothing can flicker.
 });
 await step("reading without AI sends nothing", async () => {
